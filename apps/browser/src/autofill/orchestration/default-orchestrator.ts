@@ -158,6 +158,14 @@ export class DefaultAutofillOrchestrator implements AutofillOrchestrator {
     private fillCipherPolicy: FillCipherPolicy,
     /** Injected wall-clock source (epoch ms), overridable so time-dependent selection is testable. */
     private now: () => number = () => Date.now(),
+    /**
+     * Turns the selected cipher into the one to fill, for sources that decrypt only at fill time.
+     * `undefined` denies the fill.
+     */
+    private resolveFillCipher?: (
+      cipher: CipherView,
+      tabUrl: string,
+    ) => Promise<CipherView | undefined>,
   ) {}
 
   init() {
@@ -566,6 +574,18 @@ export class DefaultAutofillOrchestrator implements AutofillOrchestrator {
     options: AutoFillOptions,
     overrides: CommitOverrides = {},
   ): Promise<FillResult> {
+    // Before the target checks, so a tab that navigates while this waits is not filled.
+    if (this.resolveFillCipher) {
+      const cipher = await this.resolveFillCipher(options.cipher, options.tab.url ?? "");
+      if (!cipher) {
+        return AUTOFILL_DENIED;
+      }
+      if (cipher !== options.cipher) {
+        // Not a stored Bitwarden cipher: there is no last-used date to record.
+        options = { ...options, cipher, skipLastUsed: true };
+      }
+    }
+
     // Fail safe: absent or any value other than an explicit `false` keeps the verification on.
     const requireForeground = overrides[requireActiveTab] !== false;
     const liveTab = await this.liveTargetTab(options.tab, requireForeground);
