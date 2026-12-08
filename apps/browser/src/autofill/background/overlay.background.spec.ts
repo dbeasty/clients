@@ -50,6 +50,7 @@ import { CredentialGeneratorService } from "@bitwarden/generator-core";
 import { GeneratedCredential, GeneratorHistoryService } from "@bitwarden/generator-history";
 
 import { BrowserApi } from "../../platform/browser/browser-api";
+import BrowserPopupUtils from "../../platform/browser/browser-popup-utils";
 import { BrowserPlatformUtilsService } from "../../platform/services/platform-utils/browser-platform-utils.service";
 import { AutofillOutcome } from "../enums/autofill-outcome.enum";
 import {
@@ -4388,6 +4389,26 @@ describe("OverlayBackground", () => {
           cipherId: cipher.id,
           action: SHOW_AUTOFILL_BUTTON,
         });
+      });
+
+      it("opens the passwordjar window for a passwordjar login", async () => {
+        const openPopoutSpy = jest.spyOn(BrowserPopupUtils, "openPopout").mockResolvedValue(undefined as any);
+        overlayBackground["inlineMenuCiphers"] = new Map([
+          ["inline-menu-cipher-0", mock<CipherView>({ id: "jar-3" })],
+        ]);
+
+        sendPortMessage(listMessageConnectorSpy, {
+          command: "viewSelectedCipher",
+          inlineMenuCipherId: "inline-menu-cipher-0",
+          portKey,
+        });
+        await flushPromises();
+
+        expect(openViewVaultItemPopoutSpy).not.toHaveBeenCalled();
+        expect(openPopoutSpy).toHaveBeenCalledWith(
+          `popup/index.html#/passwordjar?tabId=${sender.tab.id}`,
+          expect.objectContaining({ singleActionKey: "passwordjar" }),
+        );
       });
     });
 

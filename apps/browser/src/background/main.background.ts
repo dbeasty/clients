@@ -237,6 +237,7 @@ import { SearchService as SearchServiceAbstraction } from "@bitwarden/common/vau
 import { TotpService as TotpServiceAbstraction } from "@bitwarden/common/vault/abstractions/totp.service";
 import { VaultSettingsService as VaultSettingsServiceAbstraction } from "@bitwarden/common/vault/abstractions/vault-settings/vault-settings.service";
 import { ExtensionPageUrls } from "@bitwarden/common/vault/enums";
+import { CipherView } from "@bitwarden/common/vault/models/view/cipher.view";
 import {
   DefaultEndUserNotificationService,
   EndUserNotificationService,
@@ -646,6 +647,7 @@ export default class MainBackground {
       cipherService: CipherServiceAbstraction;
       revealedCipherService: RevealedCipherService;
     }) => FillCipherPolicy;
+    resolveFillCipher?: (cipher: CipherView, tabUrl: string) => Promise<CipherView | undefined>;
   }) {
     // Downstream services receive this callback and invoke it directly instead of
     // going through LogoutService, so the log line that lives in DefaultLogoutService
@@ -1412,6 +1414,8 @@ export default class MainBackground {
       () => this.updateOverlayCiphers(),
       this.logService,
       this.fillCipherPolicy,
+      undefined,
+      overrides?.resolveFillCipher,
     );
     this.auditService = new AuditService(
       this.cryptoFunctionService,
@@ -1761,6 +1765,7 @@ export default class MainBackground {
       new WebmapperDraftService(this.stateProvider),
       this.#intraprocessMessageSender,
       this.fillCipherPolicy,
+      overrides?.resolveFillCipher,
     );
 
     this.contextMenusBackground = new ContextMenusBackground(

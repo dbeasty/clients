@@ -31,6 +31,7 @@ import { CipherView } from "@bitwarden/common/vault/models/view/cipher.view";
 // FIXME (PM-22628): Popup imports are forbidden in background
 // eslint-disable-next-line no-restricted-imports
 import { openUnlockPopout } from "../../auth/popup/utils/auth-popout-window";
+import { isJarCipher } from "../../passwordjar/jar-cipher";
 import { BrowserApi } from "../../platform/browser/browser-api";
 import BrowserPopupUtils from "../../platform/browser/browser-popup-utils";
 import { TabMessage } from "../../types/tab-messages";
@@ -118,6 +119,11 @@ export class ContextMenuClickedHandler {
     private webmapperDrafts: WebmapperDraftService,
     private intraprocessMessageSender: IntraprocessMessageSender,
     private fillCipherPolicy: FillCipherPolicy,
+    /** Supplies the password of a cipher that carries none until used. */
+    private resolveFillCipher?: (
+      cipher: CipherView,
+      tabUrl: string,
+    ) => Promise<CipherView | undefined>,
   ) {}
 
   async run(info: chrome.contextMenus.OnClickData, tab: chrome.tabs.Tab) {
@@ -265,6 +271,14 @@ export class ContextMenuClickedHandler {
       case COPY_PASSWORD_ID:
         if (menuItemId === CREATE_LOGIN_ID) {
           await openAddEditVaultItemPopout(tab, { cipherType: CipherType.Login });
+          break;
+        }
+
+        if (cipher && isJarCipher(cipher)) {
+          const resolved = await this.resolveFillCipher?.(cipher, tab.url ?? "");
+          if (resolved?.login?.password) {
+            this.copyToClipboard({ text: resolved.login.password, tab: tab });
+          }
           break;
         }
 

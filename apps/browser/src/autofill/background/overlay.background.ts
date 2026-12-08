@@ -68,6 +68,8 @@ import { GeneratorHistoryService } from "@bitwarden/generator-history";
 // FIXME (PM-22628): Popup imports are forbidden in background
 // eslint-disable-next-line no-restricted-imports
 import { openUnlockPopout } from "../../auth/popup/utils/auth-popout-window";
+import { isJarCipher } from "../../passwordjar/jar-cipher";
+import { openPasswordJarPopout } from "../../passwordjar/passwordjar-popout";
 import { BrowserApi } from "../../platform/browser/browser-api";
 // FIXME (PM-22628): Popup imports are forbidden in background
 // eslint-disable-next-line no-restricted-imports
@@ -892,7 +894,12 @@ export class OverlayBackground implements OverlayBackgroundInterface {
       type: cipher.type,
       reprompt: cipher.reprompt,
       favorite: cipher.favorite,
-      icon: buildCipherIcon(iconsServerUrl, cipher, showFavicons ?? false),
+      // A favicon request would tell the icons server which domains the jar holds.
+      icon: buildCipherIcon(
+        iconsServerUrl,
+        cipher,
+        !isJarCipher(cipher) && (showFavicons ?? false),
+      ),
       accountCreationFieldType: this.focusedFieldData?.accountCreationFieldType,
     };
 
@@ -2641,6 +2648,12 @@ export class OverlayBackground implements OverlayBackgroundInterface {
     }
 
     this.closeInlineMenu(sender);
+
+    if (isJarCipher(cipher)) {
+      // Not in Bitwarden's vault, so there is no item page: show the passwordjar page instead.
+      await openPasswordJarPopout(sender.tab);
+      return;
+    }
 
     await this.openViewVaultItemPopout(sender.tab, {
       cipherId: cipher.id,

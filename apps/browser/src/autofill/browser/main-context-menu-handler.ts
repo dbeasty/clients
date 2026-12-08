@@ -30,6 +30,7 @@ import { CipherType } from "@bitwarden/common/vault/enums/cipher-type";
 import { CipherView } from "@bitwarden/common/vault/models/view/cipher.view";
 import { RestrictedItemTypesService } from "@bitwarden/common/vault/services/restricted-item-types.service";
 
+import { isJarCipher } from "../../passwordjar/jar-cipher";
 import { devFlagEnabled } from "../../platform/flags";
 import { webmapperContextMenuItems } from "../webmapper/menu";
 
@@ -350,6 +351,7 @@ export class MainContextMenuHandler {
         (cipher.type === CipherType.Login &&
           (!Utils.isNullOrEmpty(cipher.login?.username) ||
             !Utils.isNullOrEmpty(cipher.login?.password) ||
+            isJarCipher(cipher) ||
             !Utils.isNullOrEmpty(cipher.login?.totp)))
       ) {
         await createChildItem(AUTOFILL_ID);
@@ -357,7 +359,8 @@ export class MainContextMenuHandler {
 
       if (
         !cipher ||
-        (cipher.type === CipherType.Login && !Utils.isNullOrEmpty(cipher.login?.password))
+        (cipher.type === CipherType.Login &&
+          (!Utils.isNullOrEmpty(cipher.login?.password) || isJarCipher(cipher)))
       ) {
         if (cipher?.viewPassword ?? true) {
           await createChildItem(COPY_PASSWORD_ID);

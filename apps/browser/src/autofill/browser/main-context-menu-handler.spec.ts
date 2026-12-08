@@ -273,6 +273,16 @@ describe("context-menu", () => {
       expect(expectedReceivedDiff.size).toEqual(0);
     });
 
+    it("offers fill and copy password for a passwordjar login, which is listed without one", async () => {
+      billingAccountProfileStateService.hasPremiumFromAnySource$.mockReturnValue(of(false));
+      const cipher = createCipher({ id: "jar-3", username: "", password: "", totp: "" });
+
+      await sut.loadOptions("TEST_TITLE", "jar-3", cipher);
+
+      expect(MainContextMenuHandler["existingMenuItems"]).toContain(`${AUTOFILL_ID}_jar-3`);
+      expect(MainContextMenuHandler["existingMenuItems"]).toContain(`${COPY_PASSWORD_ID}_jar-3`);
+    });
+
     it("create entry for each cipher piece", async () => {
       billingAccountProfileStateService.hasPremiumFromAnySource$.mockReturnValue(of(true));
       const optionId = "arbitraryString";

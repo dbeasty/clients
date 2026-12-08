@@ -1072,6 +1072,59 @@ describe("DefaultAutofillOrchestrator", () => {
     });
   });
 
+  describe("resolving the cipher at fill time", () => {
+    const withResolver = (
+      resolve: (cipher: CipherView, tabUrl: string) => Promise<CipherView | undefined>,
+    ) => {
+      const orchestrator = new DefaultAutofillOrchestrator(
+        lifecycleService,
+        autofillService,
+        autofillSettingsService,
+        accountService,
+        platformUtilsService,
+        updateOverlayCiphers,
+        logService,
+        fillCipherPolicy,
+        undefined,
+        resolve,
+      );
+      return orchestrator;
+    };
+
+    beforeEach(() => {
+      autofillService.doAutoFill.mockResolvedValue({ outcome: AutofillOutcome.Filled });
+    });
+
+    it("fills the resolved cipher without recording a last-used date", async () => {
+      const tab = createChromeTabMock({ id: 1 });
+      const selected = makeCipher(CipherType.Login);
+      const resolved = makeCipher(CipherType.Login);
+      const resolve = jest.fn().mockResolvedValue(resolved);
+
+      await withResolver(resolve).fillCipher({
+        tab,
+        cipher: selected,
+        pageDetails: [pageDetail(1, 0)],
+      });
+
+      expect(resolve).toHaveBeenCalledWith(selected, tab.url);
+      const filled = autofillService.doAutoFill.mock.calls[0][0];
+      expect(filled.cipher).toBe(resolved);
+      expect(filled.skipLastUsed).toBe(true);
+    });
+
+    it("denies the fill when the cipher cannot be resolved", async () => {
+      const result = await withResolver(jest.fn().mockResolvedValue(undefined)).fillCipher({
+        tab: createChromeTabMock({ id: 1 }),
+        cipher: makeCipher(CipherType.Login),
+        pageDetails: [pageDetail(1, 0)],
+      });
+
+      expect(result).toEqual({ outcome: AutofillOutcome.Denied });
+      expect(autofillService.doAutoFill).not.toHaveBeenCalled();
+    });
+  });
+
   describe("autofillTabWithCipher", () => {
     it("collects the tab and fills the given cipher, returning the outcome", async () => {
       const pd = pageDetail(1, 0);
