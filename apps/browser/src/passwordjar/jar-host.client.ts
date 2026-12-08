@@ -60,6 +60,11 @@ export class JarHostClient {
   /** Emits when answers may differ: unlock, lock, add, or a lost host (which locks it). */
   readonly changed$: Observable<void> = this.changes.asObservable();
 
+  /** True while a port to the host is open. */
+  get connected(): boolean {
+    return this.port !== undefined;
+  }
+
   constructor(
     private readonly connect: () => NativePort,
     private readonly timeoutMs = 60_000,

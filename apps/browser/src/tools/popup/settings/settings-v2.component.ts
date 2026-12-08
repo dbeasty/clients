@@ -30,6 +30,7 @@ import {
 } from "@bitwarden/components";
 
 import { CurrentAccountComponent } from "../../../auth/popup/account-switching/current-account.component";
+import { PASSWORDJAR_ENABLED } from "../../../passwordjar/passwordjar-enabled";
 import { PopOutComponent } from "../../../platform/popup/components/pop-out.component";
 import { PopupHeaderComponent } from "../../../platform/popup/layout/popup-header.component";
 import { PopupPageComponent } from "../../../platform/popup/layout/popup-page.component";
@@ -53,6 +54,7 @@ import { PopupPageComponent } from "../../../platform/popup/layout/popup-page.co
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsV2Component {
+  protected readonly passwordJarEnabled = PASSWORDJAR_ENABLED;
   readonly NudgeType = NudgeType;
 
   private readonly authenticatedAccount$: Observable<Account> =

@@ -1,4 +1,5 @@
 import { mock, MockProxy } from "jest-mock-extended";
+import { firstValueFrom, Subject } from "rxjs";
 
 import { LogService } from "@bitwarden/common/platform/abstractions/log.service";
 import { UserId } from "@bitwarden/common/types/guid";
@@ -29,6 +30,21 @@ describe("JarFillCipherPolicy", () => {
     log = mock<LogService>();
     policy = new JarFillCipherPolicy(host, log);
     host.match.mockResolvedValue([item(0, "one"), item(4, "two")]);
+  });
+
+  it("emits changed$ at once, so the badge does not wait for an unlock", async () => {
+    Object.defineProperty(host, "changed$", { value: new Subject<void>() });
+    await expect(firstValueFrom(policy.changed$(user))).resolves.toBeUndefined();
+  });
+
+  it("says why a fill was refused", async () => {
+    const refused = jest.fn();
+    host.fill.mockRejectedValue(new JarHostError("wrong_page", "x"));
+    await new JarFillCipherPolicy(host, log, refused).resolveForFill(
+      toCipherView(item(1, "a")),
+      url,
+    );
+    expect(refused).toHaveBeenCalledWith("wrong_page");
   });
 
   it("offers metadata-only views for a user fill", async () => {

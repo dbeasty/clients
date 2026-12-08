@@ -1765,6 +1765,7 @@ export default class MainBackground {
       new WebmapperDraftService(this.stateProvider),
       this.#intraprocessMessageSender,
       this.fillCipherPolicy,
+      overrides?.resolveFillCipher,
     );
 
     this.contextMenusBackground = new ContextMenusBackground(

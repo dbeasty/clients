@@ -9486,5 +9486,74 @@
   },
   "month": {
     "message": "month"
+  },
+  "passwordJar": {
+    "message": "passwordjar"
+  },
+  "passwordJarPermission": {
+    "message": "Allow this extension to talk to the passwordjar host on this computer."
+  },
+  "passwordJarAllow": {
+    "message": "Allow"
+  },
+  "passwordJarNotReachable": {
+    "message": "The passwordjar host did not answer. Register it, then reopen this page:"
+  },
+  "passwordJarLocked": {
+    "message": "Locked"
+  },
+  "passwordJarUnlocked": {
+    "message": "Unlocked"
+  },
+  "passwordJarMasterPassword": {
+    "message": "passwordjar master password"
+  },
+  "passwordJarUnlock": {
+    "message": "Unlock"
+  },
+  "passwordJarLock": {
+    "message": "Lock"
+  },
+  "passwordJarFill": {
+    "message": "Fill"
+  },
+  "passwordJarFilled": {
+    "message": "Filled"
+  },
+  "passwordJarForThisPage": {
+    "message": "Logins for this page"
+  },
+  "passwordJarNoMatches": {
+    "message": "No logins for this page."
+  },
+  "passwordJarErrorLocked": {
+    "message": "Not filled: passwordjar is locked."
+  },
+  "passwordJarErrorWrongPassword": {
+    "message": "Wrong password."
+  },
+  "passwordJarErrorWrongPage": {
+    "message": "Not filled: that login does not belong to this page."
+  },
+  "passwordJarErrorInsecurePage": {
+    "message": "Not filled: this page is not using https."
+  },
+  "passwordJarErrorUnsupportedPage": {
+    "message": "This is not a web page."
+  },
+  "passwordJarErrorRotating": {
+    "message": "The vault key is being rotated. Finish the rotation, then try again."
+  },
+  "passwordJarErrorUnavailable": {
+    "message": "The vault could not be reached. Check that your providers are online."
+  },
+  "passwordJarErrorStale": {
+    "message": "The providers report an older vault than this device has seen."
+  },
+  "passwordJarErrorNotFilled": {
+    "message": "Nothing was filled on this page."
+  },
+  "passwordJarErrorOther": {
+    "message": "passwordjar could not do that."
   }
 }

@@ -104,6 +104,25 @@ describe("ContextMenuClickedHandler", () => {
 
   let sut: ContextMenuClickedHandler;
 
+  const createSut = (resolveFillCipher?: jest.Mock) => {
+    return new ContextMenuClickedHandler(
+      copyToClipboard,
+      generatePasswordToClipboard,
+      autofill,
+      collectAutofillTriage,
+      authService,
+      totpService,
+      eventCollectionService,
+      userVerificationService,
+      accountService,
+      triageService,
+      webmapperDrafts,
+      intraprocessMessageSender,
+      fillCipherPolicy,
+      resolveFillCipher,
+    );
+  };
+
   beforeEach(() => {
     copyToClipboard = jest.fn<void, [CopyToClipboardOptions]>();
     generatePasswordToClipboard = jest.fn<Promise<void>, [tab: chrome.tabs.Tab]>();
@@ -119,21 +138,7 @@ describe("ContextMenuClickedHandler", () => {
     webmapperDrafts = mock();
     intraprocessMessageSender = mock();
 
-    sut = new ContextMenuClickedHandler(
-      copyToClipboard,
-      generatePasswordToClipboard,
-      autofill,
-      collectAutofillTriage,
-      authService,
-      totpService,
-      eventCollectionService,
-      userVerificationService,
-      accountService,
-      triageService,
-      webmapperDrafts,
-      intraprocessMessageSender,
-      fillCipherPolicy,
-    );
+    sut = createSut();
   });
 
   afterEach(() => jest.resetAllMocks());
@@ -287,6 +292,34 @@ describe("ContextMenuClickedHandler", () => {
         text: "TEST_PASSWORD",
         tab: { url: "https://test.com" },
       });
+    });
+
+    it("fetches a passwordjar password before copying it", async () => {
+      const listed = createCipher({ password: "" });
+      listed.id = "jar-3";
+      serveCiphers(fillCipherPolicy, [listed]);
+      const resolveFillCipher = jest
+        .fn()
+        .mockResolvedValue(createCipher({ password: "JAR_PASSWORD" }));
+      sut = createSut(resolveFillCipher);
+
+      await runWithUrl(createData(`${COPY_PASSWORD_ID}_jar-3`, COPY_PASSWORD_ID));
+
+      expect(resolveFillCipher).toHaveBeenCalledWith(listed, expect.anything());
+      expect(copyToClipboard).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "JAR_PASSWORD" }),
+      );
+    });
+
+    it("copies nothing when passwordjar refuses the password", async () => {
+      const listed = createCipher({ password: "" });
+      listed.id = "jar-3";
+      serveCiphers(fillCipherPolicy, [listed]);
+      sut = createSut(jest.fn().mockResolvedValue(null));
+
+      await runWithUrl(createData(`${COPY_PASSWORD_ID}_jar-3`, COPY_PASSWORD_ID));
+
+      expect(copyToClipboard).not.toHaveBeenCalled();
     });
 
     it("copies totp code to clipboard", async () => {

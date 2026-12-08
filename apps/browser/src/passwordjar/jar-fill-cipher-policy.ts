@@ -1,4 +1,4 @@
-import { Observable } from "rxjs";
+import { Observable, startWith } from "rxjs";
 
 import { UriMatchStrategy } from "@bitwarden/common/models/domain/domain-service";
 import { LogService } from "@bitwarden/common/platform/abstractions/log.service";
@@ -9,9 +9,9 @@ import { LoginUriView } from "@bitwarden/common/vault/models/view/login-uri.view
 
 import { CipherUse, FillCipherPolicy } from "../autofill/services/abstractions/fill-cipher-policy";
 
+import { JAR_ID_PREFIX, jarSlot } from "./jar-cipher";
 import { JarHostClient, JarHostError, JarItem } from "./jar-host.client";
 
-const ID_PREFIX = "jar-";
 const LIST_PAGE = 200;
 
 /** Uses nothing from the user's gesture, or needs data the jar does not hold yet. */
@@ -21,16 +21,10 @@ const NOTHING_FOR: CipherUse[] = [
   CipherUse.SecurityTask,
 ];
 
-/** The slot of a view made by {@link toCipherView}, if it is one. */
-export function jarSlot(id: string): number | undefined {
-  const match = /^jar-(\d+)$/.exec(id);
-  return match ? Number(match[1]) : undefined;
-}
-
 /** A login view carrying metadata only: no password until {@link JarFillCipherPolicy.resolveForFill}. */
 export function toCipherView(item: JarItem): CipherView {
   const view = new CipherView();
-  view.id = `${ID_PREFIX}${item.slot}`;
+  view.id = `${JAR_ID_PREFIX}${item.slot}`;
   view.type = CipherType.Login;
   view.name = item.name;
   view.login.username = item.username;
@@ -56,10 +50,13 @@ export class JarFillCipherPolicy implements FillCipherPolicy {
   constructor(
     private readonly host: JarHostClient,
     private readonly logService: LogService,
+    /** Called when a fill or copy the user asked for is refused, with the host's code. */
+    private readonly onRefused: (code: string) => void = () => {},
   ) {}
 
   changed$(_userId: UserId): Observable<void> {
-    return this.host.changed$;
+    // Consumers such as the badge wait for a first value before they look anything up.
+    return this.host.changed$.pipe(startWith(undefined));
   }
 
   async ciphers(_userId: UserId, use: CipherUse): Promise<CipherView[]> {
@@ -154,7 +151,7 @@ export class JarFillCipherPolicy implements FillCipherPolicy {
       filled.login.password = secret.password;
       return filled;
     } catch (error) {
-      this.report(error);
+      this.onRefused(this.report(error));
       return undefined;
     }
   }
@@ -173,10 +170,11 @@ export class JarFillCipherPolicy implements FillCipherPolicy {
     }
   }
 
-  private report(error: unknown): void {
+  private report(error: unknown): string {
     const code = error instanceof JarHostError ? error.code : "unexpected";
     if (code !== "unsupported_page" && code !== "insecure_page") {
       this.logService.warning(`[passwordjar] ${code}`);
     }
+    return code;
   }
 }
